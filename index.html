@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>阳台植物智能管理系统 | 官方平台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0ea5e9',
+                        secondary: '#22c55e',
+                        dark: '#0f172a',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .glass {
+                background: rgba(255, 255, 255, 0.05);
+                backdrop-filter: blur(20px);
+                -webkit-backdrop-filter: blur(20px);
+                border: 1px solid rgba(255, 255, 255, 0.1);
+            }
+            .glass-dark {
+                background: rgba(15, 23, 42, 0.7);
+                backdrop-filter: blur(20px);
+                -webkit-backdrop-filter: blur(20px);
+                border: 1px solid rgba(255, 255, 255, 0.05);
+            }
+            .text-gradient {
+                background: linear-gradient(135deg, #0ea5e9, #22c55e);
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                background-clip: text;
+            }
+            .animate-float {
+                animation: float 6s ease-in-out infinite;
+            }
+            .animate-float-slow {
+                animation: float 8s ease-in-out infinite;
+            }
+            .animate-float-fast {
+                animation: float 4s ease-in-out infinite;
+            }
+            .animate-pulse-glow {
+                animation: pulse-glow 3s ease-in-out infinite;
+            }
+            .scroll-reveal {
+                opacity: 0;
+                transform: translateY(30px);
+                transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            }
+            .scroll-reveal.active {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(14, 165, 233, 0.3); }
+            50% { box-shadow: 0 0 40px rgba(14, 165, 233, 0.6); }
+        }
+
+        @keyframes gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background: linear-gradient(-45deg, #0f172a, #1e293b, #0f172a, #1e293b);
+            background-size: 400% 400%;
+            animation: gradient 15s ease infinite;
+        }
+
+        #progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #0ea5e9, #22c55e);
+            z-index: 9999;
+            transition: width 0.1s ease;
+        }
+
+        .card-hover {
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        .card-hover:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(14, 165, 233, 0.2);
+        }
+
+        .nav-link {
+            position: relative;
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #0ea5e9, #22c55e);
+            transition: width 0.3s ease;
+        }
+
+        .nav-link:hover::after {
+            width: 100%;
+        }
+    </style>
+</head>
+<body class="text-white font-sans overflow-x-hidden">
+    <!-- 滚动进度条 -->
+    <div id="progress-bar"></div>
+
+    <!-- 顶部导航 玻璃拟态 -->
+    <header id="navbar" class="fixed w-full top-0 left-0 z-50 transition-all duration-500">
+        <div class="container mx-auto px-6 py-4">
+            <nav class="glass rounded-full px-8 py-3 flex items-center justify-between">
+                <a href="#home" class="flex items-center gap-2">
+                    <i class="fa fa-leaf text-primary text-2xl animate-pulse-glow"></i>
+                    <span class="text-xl font-bold">植物智能管理</span>
+                </a>
+                <div class="hidden md:flex gap-8">
+                    <a href="#home" class="nav-link hover:text-primary transition">首页</a>
+                    <a href="#env" class="nav-link hover:text-primary transition">环境监测</a>
+                    <a href="#soil" class="nav-link hover:text-primary transition">土壤养分</a>
+                    <a href="#data" class="nav-link hover:text-primary transition">养护数据</a>
+                    <a href="#suggest" class="nav-link hover:text-primary transition">智能建议</a>
+                    <a href="#subscribe" class="nav-link hover:text-primary transition">邮箱订阅</a>
+                    <a href="#ai" class="nav-link hover:text-primary transition">AI咨询</a>
+                </div>
+                <button class="md:hidden text-xl" id="menu-toggle">
+                    <i class="fa fa-bars"></i>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 首屏3D视差 南孚国际同款 -->
+    <section id="home" class="min-h-screen flex items-center justify-center relative overflow-hidden pt-20">
+        <!-- 背景粒子 -->
+        <div class="absolute inset-0">
+            <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/20 rounded-full blur-3xl animate-float"></div>
+            <div class="absolute bottom-1/4 right-1/4 w-96 h-96 bg-secondary/20 rounded-full blur-3xl animate-float-slow"></div>
+        </div>
+
+        <div class="container mx-auto px-6 relative z-10">
+            <div class="text-center">
+                <div class="mb-8 animate-float-fast">
+                    <i class="fa fa-seedling text-8xl text-gradient"></i>
+                </div>
+                <h1 class="text-[clamp(2.5rem,6vw,4.5rem)] font-bold leading-tight mb-4">
+                    <span class="text-gradient">智能阳台</span>植物生态管理
+                </h1>
+                <p class="text-xl text-gray-300 max-w-3xl mx-auto mb-8 scroll-reveal">
+                    实时监测温度 · 湿度 · 光照 · 土壤氮磷钾 · 用水用电<br>
+                    AI定时推送养护建议 · 在线病害问诊
+                </p>
+                <div class="scroll-reveal">
+                    <a href="#subscribe" class="inline-block bg-gradient-to-r from-primary to-secondary px-10 py-4 rounded-full font-medium text-lg hover:shadow-lg hover:shadow-primary/30 transition-all duration-300 transform hover:scale-105">
+                        立即订阅AI养护推送
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 滚动提示 -->
+        <div class="absolute bottom-10 left-1/2 transform -translate-x-1/2 animate-bounce">
+            <i class="fa fa-chevron-down text-2xl text-gray-400"></i>
+        </div>
+    </section>
+
+    <!-- 环境监测 玻璃卡片 -->
+    <section id="env" class="py-24 relative">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-16 scroll-reveal">
+                <h2 class="text-4xl font-bold mb-4">环境<span class="text-gradient">实时监测</span></h2>
+                <p class="text-gray-400 text-lg">精准感知阳台生长环境变化</p>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-8 mb-12">
+                <div class="glass rounded-2xl p-8 card-hover text-center scroll-reveal">
+                    <i class="fa fa-thermometer-half text-5xl text-primary mb-6"></i>
+                    <h3 class="text-2xl font-semibold mb-3">温度监测</h3>
+                    <p class="text-4xl font-bold text-gradient mb-2" data-count="26">0</p>
+                    <p class="text-gray-400">适宜生长：18-28℃</p>
+                </div>
+
+                <div class="glass rounded-2xl p-8 card-hover text-center scroll-reveal" style="transition-delay: 0.1s">
+                    <i class="fa fa-tint text-5xl text-blue-400 mb-6"></i>
+                    <h3 class="text-2xl font-semibold mb-3">空气湿度</h3>
+                    <p class="text-4xl font-bold text-gradient mb-2" data-count="62">0</p>
+                    <p class="text-gray-400">湿度均衡，环境舒适</p>
+                </div>
+
+                <div class="glass rounded-2xl p-8 card-hover text-center scroll-reveal" style="transition-delay: 0.2s">
+                    <i class="fa fa-sun-o text-5xl text-yellow-400 mb-6"></i>
+                    <h3 class="text-2xl font-semibold mb-3">光照强度</h3>
+                    <p class="text-4xl font-bold text-gradient mb-2" data-count="32000">0</p>
+                    <p class="text-gray-400">光照充足，利于光合</p>
+                </div>
+            </div>
+
+            <div class="glass rounded-2xl p-8 card-hover scroll-reveal">
+                <h3 class="text-2xl font-semibold mb-6">近7天环境变化趋势</h3>
+                <div class="h-80">
+                    <canvas id="envChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 土壤氮磷钾 -->
+    <section id="soil" class="py-24 relative">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-16 scroll-reveal">
+                <h2 class="text-4xl font-bold mb-4">土壤<span class="text-gradient">氮磷钾养分</span>分析</h2>
+                <p class="text-gray-400 text-lg">精准检测土壤肥力，科学施肥养护</p>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-8">
+                <div class="glass rounded-2xl p-8 card-hover text-center scroll-reveal">
+                    <h3 class="text-2xl font-semibold mb-6">氮肥含量</h3>
+                    <p class="text-5xl font-bold text-amber-500 mb-4" data-count="180">0</p>
+                    <p class="text-gray-400">含量适中 · 促进叶片生长</p>
+                </div>
+
+                <div class="glass rounded-2xl p-8 card-hover text-center scroll-reveal" style="transition-delay: 0.1s">
+                    <h3 class="text-2xl font-semibold mb-6">磷肥含量</h3>
+                    <p class="text-5xl font-bold text-purple-500 mb-4" data-count="120">0</p>
+                    <p class="text-gray-400">配比合理 · 助力开花结果</p>
+                </div>
+
+                <div class="glass rounded-2xl p-8 card-hover text-center scroll-reveal" style="transition-delay: 0.2s">
+                    <h3 class="text-2xl font-semibold mb-6">钾肥含量</h3>
+                    <p class="text-5xl font-bold text-blue-500 mb-4" data-count="150">0</p>
+                    <p class="text-gray-400">养分充足 · 增强抗逆性</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 用水用电数据 -->
+    <section id="data" class="py-24 relative">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-16 scroll-reveal">
+                <h2 class="text-4xl font-bold mb-4">用水用电<span class="text-gradient">养护数据</span></h2>
+                <p class="text-gray-400 text-lg">记录养护消耗，大数据分析规律</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-8">
+                <div class="glass rounded-2xl p-8 card-hover text-center scroll-reveal">
+                    <i class="fa fa-tint text-6xl text-blue-400 mb-6"></i>
+                    <h3 class="text-2xl font-semibold mb-4">本周用水量</h3>
+                    <p class="text-5xl font-bold text-gradient" data-count="12">0</p>
+                    <p class="text-gray-400 mt-2">升</p>
+                </div>
+
+                <div class="glass rounded-2xl p-8 card-hover text-center scroll-reveal" style="transition-delay: 0.1s">
+                    <i class="fa fa-bolt text-6xl text-yellow-400 mb-6"></i>
+                    <h3 class="text-2xl font-semibold mb-4">本周用电量</h3>
+                    <p class="text-5xl font-bold text-gradient" data-count="8.5">0</p>
+                    <p class="text-gray-400 mt-2">千瓦时</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 智能养护建议 -->
+    <section id="suggest" class="py-24 relative">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-16 scroll-reveal">
+                <h2 class="text-4xl font-bold mb-4">大数据<span class="text-gradient">智能养护建议</span></h2>
+                <p class="text-gray-400 text-lg">基于环境与土壤数据，生成专属方案</p>
+            </div>
+
+            <div class="glass rounded-2xl p-10 card-hover max-w-4xl mx-auto scroll-reveal">
+                <ul class="space-y-6 text-lg text-gray-200">
+                    <li class="flex items-start gap-4">
+                        <i class="fa fa-check-circle text-green-400 text-xl mt-1"></i>
+                        <span>当前温湿度、光照处于植物最佳生长区间，无需调整位置</span>
+                    </li>
+                    <li class="flex items-start gap-4">
+                        <i class="fa fa-check-circle text-green-400 text-xl mt-1"></i>
+                        <span>土壤氮磷钾配比均衡，短期内无需额外施肥</span>
+                    </li>
+                    <li class="flex items-start gap-4">
+                        <i class="fa fa-tint text-blue-400 text-xl mt-1"></i>
+                        <span>建议每2-3天浇水一次，单次用量控制在1.5-2L</span>
+                    </li>
+                    <li class="flex items-start gap-4">
+                        <i class="fa fa-sun-o text-yellow-400 text-xl mt-1"></i>
+                        <span>正午强光时段适当遮阴，避免叶片灼伤</span>
+                    </li>
+                    <li class="flex items-start gap-4">
+                        <i class="fa fa-bolt text-yellow-400 text-xl mt-1"></i>
+                        <span>设备用电负荷正常，维持现有运行策略即可</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- 邮箱订阅 AI定时推送 -->
+    <section id="subscribe" class="py-24 relative">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-16 scroll-reveal">
+                <h2 class="text-4xl font-bold mb-4">邮箱订阅 · <span class="text-gradient">AI定时推送</span></h2>
+                <p class="text-gray-400 text-lg">输入邮箱，选择推送周期，AI自动定时发送植物管理建议</p>
+            </div>
+
+            <div class="glass rounded-2xl p-10 card-hover max-w-2xl mx-auto scroll-reveal">
+                <form id="subscribe-form">
+                    <div class="mb-6">
+                        <label class="block text-sm mb-2 text-gray-300">您的邮箱地址</label>
+                        <input type="email" id="userEmail" placeholder="请输入邮箱" class="w-full p-4 rounded-lg bg-white/5 border border-white/10 outline-none focus:border-primary transition">
+                    </div>
+                    <div class="mb-8">
+                        <label class="block text-sm mb-2 text-gray-300">推送频率</label>
+                        <select id="sendFreq" class="w-full p-4 rounded-lg bg-white/5 border border-white/10 outline-none focus:border-primary transition">
+                            <option value="1">每日推送</option>
+                            <option value="3">每3天推送</option>
+                            <option value="7">每周推送</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="w-full bg-gradient-to-r from-primary to-secondary py-4 rounded-lg font-medium text-lg hover:shadow-lg hover:shadow-primary/30 transition-all duration-300 transform hover:scale-105">
+                        确认订阅AI养护推送
+                    </button>
+                    <p id="subTip" class="text-sm mt-4 text-center hidden"></p>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- AI植物病害咨询 -->
+    <section id="ai" class="py-24 relative">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-16 scroll-reveal">
+                <h2 class="text-4xl font-bold mb-4">AI植物<span class="text-gradient">病害智能咨询</span></h2>
+                <p class="text-gray-400 text-lg">随时咨询病害症状，获取专业防治方案</p>
+            </div>
+
+            <div class="glass rounded-2xl p-8 card-hover max-w-3xl mx-auto scroll-reveal">
+                <div class="h-96 overflow-y-auto mb-6 p-6 bg-white/5 rounded-xl" id="chatBox">
+                    <div class="flex gap-4 mb-6">
+                        <div class="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary flex-shrink-0">
+                            <i class="fa fa-robot"></i>
+                        </div>
+                        <div class="bg-white/10 rounded-xl rounded-tl-none p-4 max-w-[80%]">
+                            <p>您好！请描述植物叶片发黄、长斑、枯萎、虫害等症状，我为您提供专业防治方法。</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex gap-4">
+                    <input id="aiInput" type="text" placeholder="输入植物病害问题..." class="flex-1 p-4 rounded-lg bg-white/5 border border-white/10 outline-none focus:border-primary transition">
+                    <button id="sendAi" class="bg-gradient-to-r from-primary to-secondary px-8 py-4 rounded-lg hover:shadow-lg hover:shadow-primary/30 transition-all duration-300">
+                        <i class="fa fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 页脚 -->
+    <footer class="py-12 border-t border-white/10">
+        <div class="container mx-auto px-6 text-center text-gray-400">
+            <p>© 2026 阳台植物智能管理系统 版权所有 | 官方平台</p>
+        </div>
+    </footer>
+
+    <script>
+        // 滚动进度条
+        window.addEventListener('scroll', () => {
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById('progress-bar').style.width = scrolled + '%';
+
+            // 导航栏背景变化
+            const navbar = document.getElementById('navbar');
+            if (winScroll > 50) {
+                navbar.classList.add('glass-dark');
+            } else {
+                navbar.classList.remove('glass-dark');
+            }
+
+            // 滚动揭示动画
+            const reveals = document.querySelectorAll('.scroll-reveal');
+            reveals.forEach(element => {
+                const windowHeight = window.innerHeight;
+                const elementTop = element.getBoundingClientRect().top;
+                const elementVisible = 150;
+
+                if (elementTop < windowHeight - elementVisible) {
+                    element.classList.add('active');
+                }
+            });
+        });
+
+        // 数字跳动动画
+        function animateNumbers() {
+            const counters = document.querySelectorAll('[data-count]');
+            counters.forEach(counter => {
+                const target = parseFloat(counter.getAttribute('data-count'));
+                const duration = 2000;
+                const step = target / (duration / 16);
+                let current = 0;
+
+                const updateCounter = () => {
+                    current += step;
+                    if (current < target) {
+                        counter.innerText = current.toFixed(target % 1 === 0 ? 0 : 1);
+                        requestAnimationFrame(updateCounter);
+                    } else {
+                        counter.innerText = target;
+                    }
+                };
+
+                // 当元素进入视口时开始动画
+                const observer = new IntersectionObserver((entries) => {
+                    if (entries[0].isIntersecting) {
+                        updateCounter();
+                        observer.unobserve(counter);
+                    }
+                });
+                observer.observe(counter);
+            });
+        }
+
+        // 环境图表
+        const ctx = document.getElementById('envChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['5.8', '5.9', '5.10', '5.11', '5.12', '5.13', '5.14'],
+                datasets: [
+                    {
+                        label: '温度℃',
+                        data: [22, 23, 25, 26, 27, 26, 26],
+                        borderColor: '#0ea5e9',
+                        backgroundColor: 'rgba(14, 165, 233, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    },
+                    {
+                        label: '湿度%',
+                        data: [55, 58, 60, 62, 65, 63, 62],
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    },
+                    {
+                        label: '光照千Lux',
+                        data: [25, 28, 30, 32, 35, 33, 32],
+                        borderColor: '#eab308',
+                        backgroundColor: 'rgba(234, 179, 8, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: 'rgba(255, 255, 255, 0.7)'
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.05)'
+                        },
+                        ticks: {
+                            color: 'rgba(255, 255, 255, 0.7)'
+                        }
+                    },
+                    y: {
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.05)'
+                        },
+                        ticks: {
+                            color: 'rgba(255, 255, 255, 0.7)'
+                        }
+                    }
+                }
+            }
+        });
+
+        // AI病害对话
+        const chatBox = document.getElementById('chatBox');
+        const aiInput = document.getElementById('aiInput');
+        const sendAi = document.getElementById('sendAi');
+
+        sendAi.onclick = function() {
+            sendMessage();
+        };
+
+        aiInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        function sendMessage() {
+            const msg = aiInput.value.trim();
+            if (!msg) return;
+
+            // 用户消息
+            chatBox.innerHTML += `
+                <div class="flex gap-4 mb-6 justify-end">
+                    <div class="bg-primary/20 rounded-xl rounded-tr-none p-4 max-w-[80%]">
+                        <p>${msg}</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center flex-shrink-0">
+                        <i class="fa fa-user"></i>
+                    </div>
+                </div>
+            `;
+            aiInput.value = '';
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            // AI回复
+            setTimeout(() => {
+                let res = '';
+                if (msg.includes('发黄')) {
+                    res = '叶片发黄多为浇水不当、光照失衡或缺氮。建议保持土壤微湿不积水，增加散射光，适量补充氮肥。';
+                } else if (msg.includes('长斑') || msg.includes('黑斑')) {
+                    res = '叶片斑点多为真菌感染，及时摘除病叶，加强通风，可用多菌灵稀释喷施。';
+                } else if (msg.includes('虫') || msg.includes('蚜虫')) {
+                    res = '虫害可用肥皂水擦拭叶片，严重时用吡虫啉低浓度喷施，定期检查叶背。';
+                } else {
+                    res = '请详细描述植物症状，如叶片颜色、斑点、枯萎、虫害等，我给你精准防治方案。';
+                }
+
+                chatBox.innerHTML += `
+                    <div class="flex gap-4 mb-6">
+                        <div class="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary flex-shrink-0">
+                            <i class="fa fa-robot"></i>
+                        </div>
+                        <div class="bg-white/10 rounded-xl rounded-tl-none p-4 max-w-[80%]">
+                            <p>${res}</p>
+                        </div>
+                    </div>
+                `;
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }, 1000);
+        }
+
+        // 邮箱订阅
+        const subBtn = document.getElementById('subscribe-form');
+        const userEmail = document.getElementById('userEmail');
+        const sendFreq = document.getElementById('sendFreq');
+        const subTip = document.getElementById('subTip');
+
+        subBtn.onsubmit = function(e) {
+            e.preventDefault();
+            const email = userEmail.value.trim();
+            const freq = sendFreq.value;
+
+            if (!email.includes('@')) {
+                subTip.classList.remove('hidden');
+                subTip.innerText = '请输入有效的邮箱地址';
+                subTip.style.color = '#f87171';
+                return;
+            }
+
+            // 本地存储订阅信息
+            const subData = {
+                email: email,
+                day: freq,
+                subscribeTime: new Date().getTime()
+            };
+            localStorage.setItem('plantSubscribe', JSON.stringify(subData));
+
+            subTip.classList.remove('hidden');
+            subTip.innerText = '订阅成功！AI将按周期定时推送养护建议';
+            subTip.style.color = '#bbf7d0';
+
+            // 立即模拟推送一条
+            setTimeout(() => {
+                alert('AI定时养护建议：\n今日建议：保持土壤微湿，无需浇水，适当开窗通风。');
+            }, 1500);
+        };
+
+        // 页面加载时初始化
+        window.onload = function() {
+            animateNumbers();
+
+            // 恢复订阅信息
+            const sub = localStorage.getItem('plantSubscribe');
+            if (sub) {
+                const data = JSON.parse(sub);
+                userEmail.value = data.email;
+                sendFreq.value = data.day;
+            }
+        };
+    </script>
+</body>
+</html>
